@@ -46,6 +46,7 @@ vi.mock('./use-transcribe-queue', () => ({
 	}),
 }))
 vi.mock('sonner', () => ({ toast: { error: mocks.toast, warning: vi.fn() } }))
+vi.mock('./use-silence-prompt', () => ({ useSilencePrompt: () => {} }))
 vi.mock('~/paraglide/messages.js', () => ({ m: { error: () => 'Error', liveTranscriptionInfo: () => 'Audio8 requires en or zh' } }))
 
 let session: Session

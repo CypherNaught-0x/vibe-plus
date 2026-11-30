@@ -25,6 +25,7 @@ import { useAutoTitle, type Titles } from './hooks/use-auto-title'
 import { useSummaries, type Summaries } from './hooks/use-summaries'
 import { useTranscribeQueue, type TranscribeQueue } from './hooks/use-transcribe-queue'
 import { useLiveRecordingProject } from './hooks/use-live-recording-project'
+import { useSilencePrompt } from './hooks/use-silence-prompt'
 
 export type SessionMode = 'idle' | 'working' | 'done'
 export type IdlePanel = 'none' | 'record' | 'link'
@@ -174,6 +175,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 		const timer = window.setInterval(tick, 500)
 		return () => window.clearInterval(timer)
 	}, [recording.isRecording, recording.isSaving, recording.isLiveRecording, liveStartedAt, liveStoppedAt])
+
+	// A recording left running after the room went quiet: offer to stop it after a silent minute.
+	const capturing = recording.isRecording && !recording.isSaving && !(recording.isLiveRecording && (!liveStartedAt || liveStoppedAt))
+	useSilencePrompt(capturing, recording.stopRecord)
 
 	// Every disk/private stop (button, global shortcut, meeting prompt) is announced by the backend
 	// once accepted; the panel shows "saving" from then until record_finish/record_error is handled.
