@@ -232,7 +232,7 @@ export function HotkeyProvider({ children }: { children: ReactNode }) {
 					await invoke('type_text', { text: resultText })
 				} else {
 					await clipboard.writeText(resultText)
-					await notify('Vibe', m.hotkeyTranscriptionCopied())
+					await notify(m.appTitle(), m.hotkeyTranscriptionCopied())
 				}
 				finishIndicator('completed', { output: hotkeyOutputModeRef.current })
 			} catch (error) {
@@ -249,7 +249,7 @@ export function HotkeyProvider({ children }: { children: ReactNode }) {
 					})
 				}
 				finishIndicator('error', { message })
-				await notify('Vibe', message)
+				await notify(m.appTitle(), message)
 			} finally {
 				await discardPrivateAudio(path)
 				isStoppingRef.current = false
@@ -269,7 +269,7 @@ export function HotkeyProvider({ children }: { children: ReactNode }) {
 			if (!isHotkeyRecordingRef.current) return
 			const message = typeof payload === 'string' ? payload : payload?.message || m.error()
 			finishIndicator('error', { message })
-			void notify('Vibe', message)
+			void notify(m.appTitle(), message)
 			// Keep the module flag true for the rest of this event dispatch so SessionProvider knows
 			// this was dictation, then release every dictation state before the next task.
 			queueMicrotask(() => {
