@@ -182,15 +182,14 @@ jobs:
                   projectPath: ./desktop
                   tauriScript: pnpm exec tauri
 
-    # Both macOS apps on one Apple silicon runner, one after the other, so a release waits for only
-    # one of these scarce runners. The Apple silicon server is built here; the Intel one comes from
-    # its own job.
+    # Both macOS apps on one Intel runner, one after the other. GitHub's Apple silicon pools
+    # (macos-14, macos-15, macos-latest) kept leaving this job unassigned until it was cancelled,
+    # while macos-15-intel is picked up every time, so the Apple silicon app and its server are
+    # cross-compiled here. The Intel server comes from the server job.
     app-macos:
         needs: [prepare, server]
         timeout-minutes: 150
-        # macos-latest follows GitHub's current Apple silicon image; a pinned one (macos-14) stops
-        # working outright once GitHub retires it.
-        runs-on: macos-latest
+        runs-on: macos-15-intel
         env:
             GITHUB_TOKEN: ${{ github.token }}
             TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
@@ -233,15 +232,24 @@ jobs:
                   chore setup aarch64-apple-darwin
                   chore setup x86_64-apple-darwin
 
+            # `chore fetch-libs` fetches for the machine it runs on, so the Apple silicon ggml
+            # libraries are fetched by name from the release it would use.
             - name: Build the Apple silicon server
               working-directory: server
               env:
+                  GH_TOKEN: ${{ github.token }}
                   VIBE_SERVER_COMMIT: ${{ github.sha }}
                   VIBE_SERVER_VERSION: ${{ needs.prepare.outputs.version }}
               run: |
-                  chore fetch-libs
-                  cargo build -p vibe-server --release
-                  cp -f target/release/vibe-server ../desktop/src-tauri/binaries/vibe-server-aarch64-apple-darwin
+                  tag="libraries-ggml-$(cat libs/ggml-version)-r$(cat libs/revision)"
+                  gh release download "$tag" -R thewh1teagle/vibe -p ggml-libs-darwin-arm64.tar.gz -D target --clobber
+                  rm -rf libs/lib target/ggml-libs
+                  mkdir -p target/ggml-libs
+                  tar -xzf target/ggml-libs-darwin-arm64.tar.gz -C target/ggml-libs
+                  mv target/ggml-libs/lib libs/lib
+                  cargo build -p vibe-server --release --target aarch64-apple-darwin
+                  lipo -archs target/aarch64-apple-darwin/release/vibe-server | grep -qx arm64
+                  cp -f target/aarch64-apple-darwin/release/vibe-server ../desktop/src-tauri/binaries/vibe-server-aarch64-apple-darwin
                   chmod 755 ../desktop/src-tauri/binaries/vibe-server-aarch64-apple-darwin
 
             - uses: actions/download-artifact@v4
