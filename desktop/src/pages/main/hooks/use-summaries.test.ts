@@ -15,8 +15,10 @@ vi.mock('~/lib/ai', async (importOriginal) => ({
 	...(await importOriginal<typeof import('~/lib/ai')>()),
 	createClient: () => client,
 }))
-vi.mock('~/providers/preference', () => ({ usePreferenceProvider: () => ({ ai: client.ai }) }))
+vi.mock('~/providers/preference', () => ({ usePreferenceProvider: () => ({ ai: client.ai, deleteTranscriptAfterAi: false }) }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+const store = vi.hoisted(() => ({ updateTranscriptSummary: vi.fn(async () => true), notifyTranscriptsChanged: vi.fn() }))
+vi.mock('~/lib/transcripts-store', () => store)
 
 afterEach(() => {
 	cleanup()
@@ -148,5 +150,69 @@ describe('AI output retention', () => {
 		expect(queue.setJobThread).not.toHaveBeenCalled()
 		expect(result.current.answerDrafts['job-1']).toBeUndefined()
 		expect(result.current.asking['job-1']).toBeUndefined()
+	})
+})
+
+describe('a summary outliving the view it started in', () => {
+	function held() {
+		let release!: () => void
+		const gate = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		client.stream.mockImplementation(async (_prompt: string, token: (text: string) => void) => {
+			await gate
+			token('Derived result')
+		})
+		return () => release()
+	}
+
+	it('shows as running on the reopened project and cannot be started twice', async () => {
+		const release = held()
+		const job = makeJob({ savedPath: '/projects/meeting.json', hydrated: true })
+		const queue = makeQueue(job)
+		const { result, rerender } = renderHook(({ queue }) => useSummaries(queue), { initialProps: { queue } })
+		let running!: Promise<boolean>
+		await act(async () => {
+			running = result.current.summarize(job)
+			await Promise.resolve()
+		})
+		// Switching away drops the job; opening the project again makes a new one.
+		const reopened = makeJob({ id: 'job-2', savedPath: '/projects/meeting.json', hydrated: true })
+		const after = { ...queue, jobs: [reopened] } as TranscribeQueue
+		rerender({ queue: after })
+
+		expect(result.current.pending[result.current.keyOf(reopened)]).toBe(true)
+		await act(async () => {
+			expect(await result.current.summarize(reopened)).toBe(false)
+		})
+		await act(async () => {
+			release()
+			expect(await running).toBe(true)
+		})
+
+		expect(after.setJobSummary).toHaveBeenCalledExactlyOnceWith('job-2', 'Derived result')
+		expect(result.current.pending[result.current.keyOf(reopened)]).toBeUndefined()
+		expect(result.current.keyOf(reopened)).toBe('job-2')
+	})
+
+	it('writes to the project file when the project is no longer open', async () => {
+		const release = held()
+		const job = makeJob({ savedPath: '/projects/meeting.json', hydrated: true })
+		const queue = makeQueue(job)
+		const { result, rerender } = renderHook(({ queue }) => useSummaries(queue), { initialProps: { queue } })
+		let running!: Promise<boolean>
+		await act(async () => {
+			running = result.current.summarize(job)
+			await Promise.resolve()
+		})
+		rerender({ queue: { ...queue, jobs: [] } as TranscribeQueue })
+		await act(async () => {
+			release()
+			expect(await running).toBe(true)
+		})
+
+		expect(queue.setJobSummary).not.toHaveBeenCalled()
+		expect(store.updateTranscriptSummary).toHaveBeenCalledExactlyOnceWith('/projects/meeting.json', 'Derived result', false)
+		expect(store.notifyTranscriptsChanged).toHaveBeenCalledOnce()
 	})
 })

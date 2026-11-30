@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { m } from '~/paraglide/messages.js'
 import { appLanguageName, chunkLines, createClient, fillPrompt, inputBudgetBytes, utf8Bytes, type AiClient } from '~/lib/ai'
 import { asText } from '~/lib/transcript'
+import { notifyTranscriptsChanged, updateTranscriptSummary } from '~/lib/transcripts-store'
 import { usePreferenceProvider } from '~/providers/preference'
 import type { Job, TranscribeQueue } from './use-transcribe-queue'
 
@@ -15,7 +16,13 @@ export interface SummaryProgress {
 export interface Summaries {
 	/** The summary task is switched on in settings. */
 	enabled: boolean
-	/** Job ids currently waiting on the model. */
+	/**
+	 * The key a job's summary state is filed under in `pending`, `drafts`, `progress` and `errors`.
+	 * Reopening a project makes a new job, so a summary still running for the same project file is
+	 * found through its path.
+	 */
+	keyOf: (job: Job) => string
+	/** Summary keys currently waiting on the model. */
 	pending: Record<string, boolean>
 	/** Text of a summary as it streams in, by job id, until it is saved. */
 	drafts: Record<string, string>
@@ -88,6 +95,8 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 	const [answerDrafts, setAnswerDraft, clearAnswerDraft] = useRecord<string>()
 	const [asking, setAskingFor, clearAsking] = useRecord<boolean>()
 	const [showSummary, setShowSummary] = useState<string | null>(null)
+	// Project file → the job whose summary of it is running, so a reopened copy shows that run.
+	const [owners, setOwner, clearOwner] = useRecord<string>()
 	// State updates are not synchronous; these sets close the gap where two callers can start the
 	// same job before `pending` renders.
 	const inFlight = useRef<Set<string>>(new Set())
@@ -106,11 +115,32 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 	)
 	const speakersOf = useCallback((job: Job) => Object.values(job.speakerNames ?? {}).join(', '), [])
 
+	/**
+	 * The user may have moved on while the model wrote: the job is then gone from the session, or
+	 * the project is open again as a new job. Save to whichever job holds the project now, else
+	 * straight to its file.
+	 */
+	const saveSummary = useCallback(
+		async (jobId: string, savedPath: string | undefined, text: string) => {
+			const jobs = queueRef.current.jobs
+			const target = jobs.find((candidate) => candidate.id === jobId) ?? (savedPath ? jobs.find((candidate) => candidate.savedPath === savedPath) : undefined)
+			if (target) return queueRef.current.setJobSummary(target.id, text)
+			if (!savedPath || !(await updateTranscriptSummary(savedPath, text, deleteAfterAi))) return false
+			notifyTranscriptsChanged()
+			return true
+		},
+		[deleteAfterAi],
+	)
+
 	const summarize = useCallback(
 		async (job: Job, prompt?: string) => {
 			const template = prompt ?? task.prompt
-			if (!template.trim() || !job.segments.length || inFlight.current.has(job.id)) return false
+			const savedPath = job.savedPath
+			const pathKey = savedPath ? `path:${savedPath}` : null
+			if (!template.trim() || !job.segments.length || inFlight.current.has(job.id) || (pathKey && inFlight.current.has(pathKey))) return false
 			inFlight.current.add(job.id)
+			if (pathKey) inFlight.current.add(pathKey)
+			if (savedPath) setOwner(savedPath, job.id)
 			setPendingFor(job.id, true)
 			clearError(job.id)
 			setDraft(job.id, '')
@@ -138,7 +168,7 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 				})
 				text = text.trim()
 				if (!text) throw new Error(m.summaryFailed())
-				if (!(await queue.setJobSummary(job.id, text))) throw new Error('Failed to save AI result; the original transcript was kept.')
+				if (!(await saveSummary(job.id, savedPath, text))) throw new Error('Failed to save AI result; the original transcript was kept.')
 				return true
 			} catch (error) {
 				console.error('summarize failed:', error)
@@ -147,6 +177,8 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 				return false
 			} finally {
 				inFlight.current.delete(job.id)
+				if (pathKey) inFlight.current.delete(pathKey)
+				if (savedPath) clearOwner(savedPath)
 				clearPending(job.id)
 				clearProgress(job.id)
 				clearDraft(job.id)
@@ -156,9 +188,11 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 			task.prompt,
 			connection.contextTokens,
 			client,
-			queue,
+			saveSummary,
 			transcriptOf,
 			speakersOf,
+			setOwner,
+			clearOwner,
 			setPendingFor,
 			clearError,
 			setDraft,
@@ -255,6 +289,7 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 	}, [enabled, task.autoOnFinish, deleteAfterAi, queue.jobs, summarize])
 
 	const clearShowSummary = useCallback(() => setShowSummary(null), [])
+	const keyOf = useCallback((job: Job) => (job.savedPath && owners[job.savedPath]) || job.id, [owners])
 
-	return { enabled, pending, drafts, progress, errors, summarize, ask, answerDrafts, asking, removeThreadEntry, showSummary, clearShowSummary }
+	return { enabled, keyOf, pending, drafts, progress, errors, summarize, ask, answerDrafts, asking, removeThreadEntry, showSummary, clearShowSummary }
 }

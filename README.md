@@ -38,7 +38,7 @@ vibe++ is a fork of [thewh1teagle/vibe](https://github.com/thewh1teagle/vibe), k
 - 🏷️ **AI title and subtitle**: when the summary task is set up, every new transcription gets a short title and a one-line subtitle from the model once it finishes. The title replaces the automatic `File-…`/`Record-…` name, unless you have already renamed it. The subtitle appears under the title and is saved with the project. Right-click a project (or open its **…** menu) and choose **Regenerate title** to have the model write both again.
 - 🤫 **Silence reminder**: when a recording has picked up no sound for a minute, Vibe asks whether to stop it, with a **Stop recording** button right in the notice. A desktop notification is shown too while the window is in the background. Sound coming back withdraws the question.
 - 🤏 **Compact toolbar**: when the window gets narrow, the transcript toolbar shows icons only. Only the active transcript/summary view keeps its label.
-- 🛠️ **Fixes**: stopping a recording twice (button, hotkey or shortcut) no longer crashes the app. On macOS, you can move the window by dragging the top bar, including the empty parts of the transcript toolbar.
+- 🛠️ **Fixes**: stopping a recording twice (button, hotkey or shortcut) no longer crashes the app. On macOS, you can move the window by dragging the top bar, including the empty parts of the transcript toolbar. A summary that is still being written stays marked as running when you switch to another transcript and back, so it can't be started a second time, and it is saved even if you moved on.
 
 Builds of vibe++ are not published. To build it yourself, see [docs/BUILDING.md](docs/BUILDING.md).
 

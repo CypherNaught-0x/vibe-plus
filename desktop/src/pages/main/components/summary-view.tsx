@@ -34,10 +34,11 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 	const inputRef = useRef<HTMLTextAreaElement>(null)
 	const scrollRef = useRef<HTMLDivElement>(null)
 
-	const summarizing = Boolean(summaries.pending[job.id])
-	const draft = summaries.drafts[job.id]
-	const progress = summaries.progress[job.id]
-	const error = summaries.errors[job.id]
+	const key = summaries.keyOf(job)
+	const summarizing = Boolean(summaries.pending[key])
+	const draft = summaries.drafts[key]
+	const progress = summaries.progress[key]
+	const error = summaries.errors[key]
 	const asking = Boolean(summaries.asking[job.id])
 	const answerDraft = summaries.answerDrafts[job.id]
 	const thread = job.thread ?? []

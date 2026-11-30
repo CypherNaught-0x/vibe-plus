@@ -204,8 +204,8 @@ function SummaryMenu({ job, compact }: { job: Job | null; compact: boolean }) {
 	const [open, setOpen] = useState(false)
 	const [promptOpen, setPromptOpen] = useState(false)
 
-	const summarizing = job ? Boolean(summaries.pending[job.id]) : false
-	const summaryError = job ? summaries.errors[job.id] : undefined
+	const summarizing = job ? Boolean(summaries.pending[summaries.keyOf(job)]) : false
+	const summaryError = job ? summaries.errors[summaries.keyOf(job)] : undefined
 	const hasSummary = Boolean(job?.summary)
 	const hasText = (job?.segments.length ?? 0) > 0
 	const canSummarize = summaries.enabled && hasText && job?.status !== 'running'
@@ -351,7 +351,7 @@ export default function TranscriptToolbar({
 	const hasExportContent = hasText || Boolean(job?.summary)
 	// Two readings only when both exist: a summary (or one streaming in) next to a transcript that
 	// was kept. A transcript without a summary offers "Summarize" instead, not an empty tab.
-	const summarizing = job ? Boolean(summaries.pending[job.id]) : false
+	const summarizing = job ? Boolean(summaries.pending[summaries.keyOf(job)]) : false
 	const showViewSwitch = hasText && (Boolean(job?.summary) || summarizing)
 	const cancelLabel = queue.isAborting ? m.aborting() : m.cancel()
 
