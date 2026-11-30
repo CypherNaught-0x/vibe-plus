@@ -188,9 +188,9 @@ jobs:
     app-macos:
         needs: [prepare, server]
         timeout-minutes: 150
-        # macos-14, not macos-latest (macos-15): the macos-15 Apple silicon pool kept leaving the
-        # job unassigned until GitHub cancelled it.
-        runs-on: macos-14
+        # macos-latest follows GitHub's current Apple silicon image; a pinned one (macos-14) stops
+        # working outright once GitHub retires it.
+        runs-on: macos-latest
         env:
             GITHUB_TOKEN: ${{ github.token }}
             TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
