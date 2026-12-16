@@ -12,6 +12,15 @@ on:
         paths:
             - "desktop/src-tauri/tauri.conf.json"
     workflow_dispatch:
+        inputs:
+            macos_runner:
+                description: Runner for the macOS app; switch when one pool leaves the job unassigned
+                type: choice
+                default: macos-15-intel
+                options:
+                    - macos-15-intel
+                    - macos-15
+                    - macos-latest
 
 permissions:
     contents: write
@@ -70,10 +79,7 @@ jobs:
             matrix:
                 # The runners and flags of server-release.yml, so the build matches upstream's.
                 include:
-                    # The Apple silicon server is built in app-macos.
-                    - runner: macos-15-intel
-                      triple: x86_64-apple-darwin
-                      cargo_flags: --no-default-features
+                    # macOS ships for Apple silicon only; its server is built in app-macos.
                     - runner: ubuntu-24.04
                       triple: x86_64-unknown-linux-gnu
                     - runner: ubuntu-24.04-arm
@@ -182,14 +188,14 @@ jobs:
                   projectPath: ./desktop
                   tauriScript: pnpm exec tauri
 
-    # Both macOS apps on one Intel runner, one after the other. GitHub's Apple silicon pools
-    # (macos-14, macos-15, macos-latest) kept leaving this job unassigned until it was cancelled,
-    # while macos-15-intel is picked up every time, so the Apple silicon app and its server are
-    # cross-compiled here. The Intel server comes from the server job.
+    # The Apple silicon app; Intel Macs are no longer built. GitHub's macOS pools at times leave a
+    # job unassigned until it fails ("not acquired"), so the runner can be picked when re-dispatching.
+    # On the default Intel runner the app and its server are cross-compiled; on an Apple silicon
+    # runner the same steps build natively. This is the only macOS job in the release.
     app-macos:
         needs: [prepare, server]
         timeout-minutes: 150
-        runs-on: macos-15-intel
+        runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
         env:
             GITHUB_TOKEN: ${{ github.token }}
             TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
@@ -221,16 +227,14 @@ jobs:
 
             - uses: dtolnay/rust-toolchain@stable
               with:
-                  targets: aarch64-apple-darwin,x86_64-apple-darwin
+                  targets: aarch64-apple-darwin
 
             - name: Install frontend dependencies
               run: pnpm install
               working-directory: ./desktop
 
             - name: Fetch the sidecars
-              run: |
-                  chore setup aarch64-apple-darwin
-                  chore setup x86_64-apple-darwin
+              run: chore setup aarch64-apple-darwin
 
             # `chore fetch-libs` fetches for the machine it runs on, so the Apple silicon ggml
             # libraries are fetched by name from the release it would use.
@@ -252,29 +256,11 @@ jobs:
                   cp -f target/aarch64-apple-darwin/release/vibe-server ../desktop/src-tauri/binaries/vibe-server-aarch64-apple-darwin
                   chmod 755 ../desktop/src-tauri/binaries/vibe-server-aarch64-apple-darwin
 
-            - uses: actions/download-artifact@v4
-              with:
-                  name: vibe-server-x86_64-apple-darwin
-                  path: target/server-build
-
-            - name: Use the Intel server built from this tree
-              run: |
-                  mv -f target/server-build/vibe-server desktop/src-tauri/binaries/vibe-server-x86_64-apple-darwin
-                  chmod 755 desktop/src-tauri/binaries/vibe-server-x86_64-apple-darwin
-
-            - name: Build and upload (Apple silicon)
+            - name: Build and upload
               uses: tauri-apps/tauri-action@v0
               with:
                   releaseId: ${{ needs.prepare.outputs.release-id }}
                   args: --target aarch64-apple-darwin
-                  projectPath: ./desktop
-                  tauriScript: pnpm exec tauri
-
-            - name: Build and upload (Intel)
-              uses: tauri-apps/tauri-action@v0
-              with:
-                  releaseId: ${{ needs.prepare.outputs.release-id }}
-                  args: --target x86_64-apple-darwin
                   projectPath: ./desktop
                   tauriScript: pnpm exec tauri
 
