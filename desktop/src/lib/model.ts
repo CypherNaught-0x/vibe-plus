@@ -180,7 +180,7 @@ export function isModelFile(filename: string) {
 }
 
 export interface ModelCapabilities {
-	engine: 'whisper' | 'nemotron' | string
+	engine: 'whisper' | 'nemotron' | 'parakeet' | 'zipformer' | 'cohere' | string
 	requires_vad: boolean
 	languages: string[]
 	language_detection: boolean

@@ -41,6 +41,10 @@ pub enum Engine {
         model: Box<zipformer_rs::Model>,
         vad: Option<(String, vad_rs::Vad)>,
     },
+    Cohere {
+        model: Box<cohere_rs::Model>,
+        vad: Option<(String, vad_rs::Vad)>,
+    },
 }
 
 /// The engine a GGUF file belongs to, decided from its metadata alone.
@@ -49,6 +53,7 @@ pub enum GgufModel {
     Nemotron,
     Parakeet,
     Zipformer,
+    Cohere,
 }
 
 /// Whether the file starts with the GGUF magic. Whisper models use the older
@@ -61,9 +66,19 @@ pub fn is_gguf(path: &str) -> bool {
 }
 
 /// Identifies a GGUF model by `general.architecture` and its head, without
-/// loading tensor data: `zipformer2` is Zipformer, `parakeet` is Parakeet
-/// (TDT v3) or Nemotron (RNN-T).
+/// loading tensor data: `cohere-transcribe-v2` is Cohere Transcribe,
+/// `zipformer2` is Zipformer, `parakeet` is Parakeet (TDT v3) or Nemotron (RNN-T).
 pub fn probe_gguf(path: &str) -> anyhow::Result<(GgufModel, EngineCapabilities)> {
+    match cohere_rs::Model::metadata(path) {
+        Ok(info) => {
+            return Ok((
+                GgufModel::Cohere,
+                gguf_capabilities("cohere", info.languages, info.language_detection),
+            ));
+        }
+        Err(cohere_rs::Error::UnsupportedArchitecture(_)) => {}
+        Err(err) => return Err(err).context("failed to read GGUF metadata"),
+    }
     let architecture = match zipformer_rs::Model::metadata(path) {
         Ok(info) => {
             return Ok((
@@ -75,7 +90,7 @@ pub fn probe_gguf(path: &str) -> anyhow::Result<(GgufModel, EngineCapabilities)>
         Err(err) => return Err(err).context("failed to read GGUF metadata"),
     };
     if architecture != "parakeet" {
-        bail!("unsupported GGUF architecture '{architecture}'; expected parakeet or zipformer2");
+        bail!("unsupported GGUF architecture '{architecture}'; expected parakeet, zipformer2 or cohere-transcribe-v2");
     }
     if let Ok(info) = parakeet_rs::Model::metadata(path) {
         if info.head_kind == "tdt" && info.variant.contains("v3") {
@@ -128,6 +143,10 @@ impl Engine {
             },
             GgufModel::Zipformer => Self::Zipformer {
                 model: Box::new(zipformer_rs::Model::load_with(path, !options.no_gpu)?),
+                vad: None,
+            },
+            GgufModel::Cohere => Self::Cohere {
+                model: Box::new(cohere_rs::Model::load(path, !options.no_gpu)?),
                 vad: None,
             },
         })
@@ -244,6 +263,7 @@ impl Engine {
                 }
             }
             Self::Zipformer { model, vad } => zipformer_transcribe(model, vad, samples, options, callbacks)?,
+            Self::Cohere { model, vad } => crate::engine_cohere::transcribe(model, vad, samples, options, callbacks)?,
         };
         // These engines trim each sentence, where a whisper segment opens with
         // its own space; `TranscribeResult::text` joins on that space.
@@ -266,6 +286,9 @@ impl Engine {
             }
             Self::Zipformer { model, .. } => {
                 gguf_capabilities("zipformer", model.info().languages.clone(), model.info().language_detection)
+            }
+            Self::Cohere { model, .. } => {
+                gguf_capabilities("cohere", model.info().languages.clone(), model.info().language_detection)
             }
         }
     }
@@ -330,7 +353,7 @@ fn validate_parakeet_options(options: &TranscribeOptions) -> anyhow::Result<()> 
     Ok(())
 }
 
-fn region_vad<'a>(
+pub(crate) fn region_vad<'a>(
     cached: &'a mut Option<(String, vad_rs::Vad)>,
     path: Option<&str>,
     engine: &str,
@@ -485,7 +508,7 @@ fn piece_words<'a>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -523,15 +546,17 @@ mod tests {
         assert_eq!(spans, [(" שלום", 32, 76), (" לכולם.", 76, 244)]);
     }
 
-    enum Value<'a> {
+    pub(crate) enum Value<'a> {
         Text(&'a str),
         Count(u32),
         Seconds(f32),
+        Flag(bool),
         Texts(&'a [&'a str]),
+        Ints(&'a [i32]),
     }
 
     /// A GGUF v3 file holding only metadata, which is all detection reads.
-    fn gguf(pairs: &[(&str, Value)]) -> tempfile::NamedTempFile {
+    pub(crate) fn gguf<K: AsRef<str>>(pairs: &[(K, Value)]) -> tempfile::NamedTempFile {
         fn text(bytes: &mut Vec<u8>, value: &str) {
             bytes.extend((value.len() as u64).to_le_bytes());
             bytes.extend(value.as_bytes());
@@ -541,7 +566,7 @@ mod tests {
         bytes.extend(0u64.to_le_bytes());
         bytes.extend((pairs.len() as u64).to_le_bytes());
         for (key, value) in pairs {
-            text(&mut bytes, key);
+            text(&mut bytes, key.as_ref());
             match value {
                 Value::Count(count) => {
                     bytes.extend(4u32.to_le_bytes());
@@ -550,6 +575,16 @@ mod tests {
                 Value::Seconds(seconds) => {
                     bytes.extend(6u32.to_le_bytes());
                     bytes.extend(seconds.to_le_bytes());
+                }
+                Value::Flag(flag) => {
+                    bytes.extend(7u32.to_le_bytes());
+                    bytes.push(u8::from(*flag));
+                }
+                Value::Ints(values) => {
+                    bytes.extend(9u32.to_le_bytes());
+                    bytes.extend(5u32.to_le_bytes());
+                    bytes.extend((values.len() as u64).to_le_bytes());
+                    values.iter().for_each(|value| bytes.extend(value.to_le_bytes()));
                 }
                 Value::Text(value) => {
                     bytes.extend(8u32.to_le_bytes());

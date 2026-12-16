@@ -15,6 +15,7 @@ whisper-rs = { path = "../whisper-rs", features = ["ffi"] }
 nemotron-rs = { path = "../nemotron-rs" }
 parakeet-rs = { path = "../parakeet-rs" }
 zipformer-rs = { path = "../zipformer-rs" }
+cohere-rs = { path = "../cohere-rs" }
 vad-rs = { path = "../vad-rs" }
 nemotron-diarize-rs = { path = "../nemotron-diarize-rs", optional = true }
 

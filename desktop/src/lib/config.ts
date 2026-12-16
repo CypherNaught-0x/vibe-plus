@@ -2,8 +2,11 @@ export const aboutURL = 'https://thewh1teagle.github.io/vibe/'
 export const repoURL = 'https://github.com/thewh1teagle/vibe'
 export const updateVersionURL = 'https://github.com/thewh1teagle/vibe/releases/latest'
 export const modelsPageURL = 'https://thewh1teagle.github.io/vibe/models'
-/** The model catalog, published with the website so models added later reach installed apps. */
-export const modelCatalogURL = 'https://thewh1teagle.github.io/vibe/models.json'
+/**
+ * The model catalog, read straight from the vibe++ fork's `website/public/models.json` on main,
+ * so models added later reach installed apps without a release.
+ */
+export const modelCatalogURL = 'https://raw.githubusercontent.com/CypherNaught-0x/vibe-plus/main/website/public/models.json'
 /**
  * Release notes. With a version it opens that release, otherwise the whole list —
  * the page falls back to English for a release this locale has not translated.

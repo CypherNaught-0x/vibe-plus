@@ -2,6 +2,7 @@ mod audio;
 mod audio8;
 mod cli;
 mod engine;
+mod engine_cohere;
 mod nemo_speech;
 mod parent;
 mod pull;

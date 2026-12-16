@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "crates/cohere-rs",
     "crates/nemotron-diarize-rs",
     "crates/nemotron-rs",
     "crates/parakeet-rs",

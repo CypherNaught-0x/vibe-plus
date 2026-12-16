@@ -576,6 +576,119 @@
 				"zh-CN": "支持 35 种语言的流式模型；适合听写。",
 				"zh-HK": "支援 35 種語言的串流模型；適合語音輸入。"
 			}
+		},
+		{
+			"id": "cohere-transcribe-2",
+			"name": "Cohere Transcribe 2",
+			"languages": [
+				"en",
+				"de",
+				"fr",
+				"es",
+				"it",
+				"pt",
+				"nl",
+				"pl",
+				"el",
+				"ar",
+				"ja",
+				"ko",
+				"zh",
+				"vi"
+			],
+			"tags": [
+				"accurate"
+			],
+			"publisher": {
+				"name": "Cohere Labs",
+				"url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+			},
+			"license": "Apache-2.0",
+			"url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q4_k.gguf",
+			"size": 1251917792,
+			"sha256": "1d20179c4e6a1025b88be8b688e0fd3889064d81e78ba035c5dc9d1e1a722960",
+			"minAppVersion": "3.6.0",
+			"description": {
+				"en-US": "Cohere's most accurate model, for 14 languages.",
+				"bg-BG": "Най-точният модел на Cohere, за 14 езика.",
+				"ca-AD": "El model més precís de Cohere, per a 14 llengües.",
+				"cs-CZ": "Nejpřesnější model od Cohere, pro 14 jazyků.",
+				"de-DE": "Das genaueste Modell von Cohere, für 14 Sprachen.",
+				"es-ES": "El modelo más preciso de Cohere, para 14 idiomas.",
+				"es-MX": "El modelo más preciso de Cohere, para 14 idiomas.",
+				"fr-FR": "Le modèle le plus précis de Cohere, pour 14 langues.",
+				"he-IL": "המודל המדויק ביותר של Cohere, ל-14 שפות.",
+				"hi-IN": "Cohere का सबसे सटीक मॉडल, 14 भाषाओं के लिए।",
+				"it-IT": "Il modello più preciso di Cohere, per 14 lingue.",
+				"ja-JP": "Cohere の最も高精度なモデル。14言語に対応。",
+				"ko-KR": "Cohere의 가장 정확한 모델로, 14개 언어를 지원합니다.",
+				"no-NO": "Cohere sin mest nøyaktige modell, for 14 språk.",
+				"pl-PL": "Najdokładniejszy model Cohere, dla 14 języków.",
+				"pt-BR": "O modelo mais preciso da Cohere, para 14 idiomas.",
+				"ru-RU": "Самая точная модель Cohere, для 14 языков.",
+				"sv-SE": "Cohere mest exakta modell, för 14 språk.",
+				"tr-TR": "Cohere'in en doğru modeli, 14 dil için.",
+				"vi-VN": "Mô hình chính xác nhất của Cohere, cho 14 ngôn ngữ.",
+				"zh-CN": "Cohere 最准确的模型，支持 14 种语言。",
+				"zh-HK": "Cohere 最準確的模型，支援 14 種語言。"
+			}
+		},
+		{
+			"id": "cohere-transcribe-2-nano",
+			"name": "Cohere Transcribe 2 Nano",
+			"languages": [
+				"en",
+				"de",
+				"fr",
+				"es",
+				"it",
+				"pt",
+				"nl",
+				"pl",
+				"el",
+				"ar",
+				"ja",
+				"ko",
+				"zh",
+				"vi"
+			],
+			"tags": [
+				"fast",
+				"small"
+			],
+			"publisher": {
+				"name": "Cohere Labs",
+				"url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+			},
+			"license": "Apache-2.0",
+			"url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf",
+			"size": 504498240,
+			"sha256": "190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037",
+			"minAppVersion": "3.6.0",
+			"description": {
+				"en-US": "Small and fast Cohere model, for 14 languages.",
+				"bg-BG": "Малък и бърз модел на Cohere, за 14 езика.",
+				"ca-AD": "Model petit i ràpid de Cohere, per a 14 llengües.",
+				"cs-CZ": "Malý a rychlý model od Cohere, pro 14 jazyků.",
+				"de-DE": "Kleines, schnelles Modell von Cohere, für 14 Sprachen.",
+				"es-ES": "Modelo pequeño y rápido de Cohere, para 14 idiomas.",
+				"es-MX": "Modelo pequeño y rápido de Cohere, para 14 idiomas.",
+				"fr-FR": "Modèle Cohere petit et rapide, pour 14 langues.",
+				"he-IL": "מודל קטן ומהיר של Cohere, ל-14 שפות.",
+				"hi-IN": "Cohere का छोटा और तेज़ मॉडल, 14 भाषाओं के लिए।",
+				"it-IT": "Modello Cohere piccolo e veloce, per 14 lingue.",
+				"ja-JP": "小型で高速な Cohere のモデル。14言語に対応。",
+				"ko-KR": "작고 빠른 Cohere 모델로, 14개 언어를 지원합니다.",
+				"no-NO": "Liten og rask modell fra Cohere, for 14 språk.",
+				"pl-PL": "Mały i szybki model Cohere, dla 14 języków.",
+				"pt-BR": "Modelo pequeno e rápido da Cohere, para 14 idiomas.",
+				"ru-RU": "Небольшая и быстрая модель Cohere, для 14 языков.",
+				"sv-SE": "Liten och snabb modell från Cohere, för 14 språk.",
+				"tr-TR": "Cohere'in küçük ve hızlı modeli, 14 dil için.",
+				"vi-VN": "Mô hình nhỏ và nhanh của Cohere, cho 14 ngôn ngữ.",
+				"zh-CN": "小巧快速的 Cohere 模型，支持 14 种语言。",
+				"zh-HK": "細小快速的 Cohere 模型，支援 14 種語言。"
+			}
 		}
 	],
 	"defaults": {
